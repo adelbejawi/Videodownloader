@@ -16,9 +16,21 @@ jobs:
       - name: Install buildozer
         run: |
           pip install --upgrade pip
-          pip install buildozer "cython<3" virtualenv
+          pip install buildozer setuptools "cython==0.29.34" virtualenv
       - name: Build APK
-        run: buildozer -v android debug
+        run: |
+          set +o pipefail
+          yes | buildozer -v android debug || true
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          SM=$(find $SDK -name sdkmanager -type f | head -n 1)
+          echo "sdkmanager: $SM"
+          yes | $SM --sdk_root=$SDK "build-tools;34.0.0" || true
+          echo "before cleanup:"; ls $SDK/build-tools || true
+          for d in $SDK/build-tools/*; do
+            case "$d" in *34.0.0) ;; *) rm -rf "$d" ;; esac
+          done
+          echo "after cleanup:"; ls $SDK/build-tools || true
+          yes | buildozer -v android debug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
